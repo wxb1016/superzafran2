@@ -22,13 +22,16 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: 3. Sediakan Mod Offline & Konfigurasi Projek Automatik
+      - name: 3. Sediakan Folder, Mod Offline & Konfigurasi
         run: |
-          # Muat turun Three.js supaya game boleh dimainkan tanpa internet
-          curl -sL https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js -o www/three.min.js
+          mkdir -p www
+          if [ -f index.html ] && [ ! -f www/index.html ]; then
+            mv index.html www/index.html
+          fi
+
+          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js -o www/three.min.js
           sed -i 's|https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js|three.min.js|g' www/index.html
 
-          # Jana package.json automatik
           cat << 'EOF' > package.json
           {
             "name": "super-zafran-3d",
@@ -43,7 +46,6 @@ jobs:
           }
           EOF
 
-          # Jana capacitor.config.json automatik
           cat << 'EOF' > capacitor.config.json
           {
             "appId": "com.superzafran.matematik",
