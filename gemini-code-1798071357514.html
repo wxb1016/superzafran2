@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>SUPER ZAFRAN 3D: Cabaran Matematik Sekolah Rendah</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #4fa4ff;
+      color: #fff;
+      touch-action: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+    }
+
+    /* HUD Atas Kompak untuk Telefon Melintang */
+    #hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      background: linear-gradient(180deg, rgba(10, 20, 40, 0.78) 0%, rgba(10, 20, 40, 0) 100%);
+      pointer-events: none;
+      gap: 6px;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .pill {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid rgba(255, 215, 0, 0.55);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      white-space: nowrap;
+    }
+
+    .pill span.val {
+      color: #ffd700;
+      font-size: 13px;
+    }
+
+    select#level-select {
+      background: #1e293b;
+      color: #ffd700;
+      border: 1.5px solid #ffd700;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    button.icon-btn {
+      background: #1e293b;
+      color: #fff;
+      border: 1.5px solid rgba(255,255,255,0.4);
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Graf Donat Mini di HUD */
+    #donut-hud {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid #38bdf8;
+      border-radius: 999px;
+      padding: 2px 9px 2px 4px;
+      cursor: pointer;
+    }
+
+    /* Carousel Fakta Matematik Bawah */
+    #carousel-bar {
+      position: fixed;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.86);
+      border: 2px solid #ffd700;
+      border-radius: 14px;
+      padding: 4px 8px;
+      max-width: 52vw;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+
+    #carousel-cards {
+      display: flex;
+      gap: 5px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      max-width: 38vw;
+    }
+    #carousel-cards::-webkit-scrollbar { display: none; }
+
+    .fact-chip {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      border: 1.5px solid #93c5fd;
+      color: #fff;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .fact-chip.active {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      border-color: #fef08a;
+      color: #111827;
+      transform: scale(1.05);
+    }
+
+    /* Kawalan Sentuh Telefon Melintang */
+    #touch-controls {
+      position: fixed;
+      bottom: 10px;
+      left: 12px;
+      right: 12px;
+      z-index: 9;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+
+    .dpad-group {
+      display: flex;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .touch-btn {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.65);
+      border: 3px solid rgba(255, 255, 255, 0.75);
+      color: #fff;
+      font-size: 24px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      pointer-events: auto;
+    }
+
+    .touch-btn.jump-btn {
+      width: 72px;
+      height: 72px;
+      background: rgba(220, 38, 38, 0.78);
+      border-color: #fde047;
+      font-size: 15px;
+      letter-spacing: 0.5px;
+    }
+
+    .touch-btn:active, .touch-btn.pressed {
+      transform: scale(0.9);
+      background: rgba(250, 204, 21, 0.85);
+      color: #0f172a;
+    }
+
+    /* Overlay Menu & Sijil (Muat Skrin Melintang 100vh) */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(9, 14, 28, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
+
+    .hidden { display: none !important; }
+
+    .modal-card {
+      background: linear-gradient(145deg, #991b1b 0%, #7f1d1d 100%);
+      border: 3px solid #facc15;
+      border-radius: 18px;
+      width: min(94vw, 760px);
+      max-height: 92vh;
+      padding: 14px 18px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.65);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      overflow-y: auto;
+    }
+
+    .modal-title {
+      text-align: center;
+      font-size: clamp(20px, 3.6vw, 30px);
+      font-weight: 900;
+      color: #fde047;
+      text-shadow: 2px 2px 0 #450a0a;
+      letter-spacing: 1px;
+    }
+
+    .modal-sub {
+      text-align: center;
+      font-size: clamp(12px, 1.8vw, 14px);
+      color: #fef08a;
+      font-weight: 600;
+    }
+
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .info-box {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(253, 224, 71, 0.35);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: clamp(11px, 1.6vw, 13px);
+      line-height: 1.35;
+    }
+
+    .info-box strong { color: #fde047; }
+
+    .primary-btn {
+      background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+      color: #1e1b4b;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 22px;
+      font-size: clamp(15px, 2.2vw, 18px);
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #854d0e;
+      align-self: center;
+    }
+    .primary-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #854d0e;
+    }
+
+    /* Sijil Prestasi Rasmi */
+    .cert-card {
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      color: #1e293b;
+      border: 5px double #b45309;
+      border-radius: 16px;
+      width: min(95vw, 780px);
+      max-height: 92vh;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.65);
+    }
+
+    .cert-header {
+      text-align: center;
+      border-bottom: 2px solid #d97706;
+      padding-bottom: 4px;
+    }
+    .cert-header h2 {
+      color: #92400e;
+      font-size: clamp(17px, 2.8vw, 24px);
+      font-weight: 900;
+    }
+
+    .cert-body {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .facts-badge-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      max-height: 90px;
+      overflow-y: auto;
+      background: #fff;
+      border: 1px solid #fcd34d;
+      border-radius: 8px;
+      padding: 6px;
+    }
+
+    .cert-badge {
+      background: #dbeafe;
+      color: #1e3a8a;
+      border: 1px solid #93c5fd;
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .cert-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    @media (max-height: 430px) {
+      .modal-card { padding: 8px 14px; gap: 6px; }
+      .info-box { padding: 6px 8px; font-size: 11px; }
+      .primary-btn { padding: 7px 18px; font-size: 14px; }
+      .touch-btn { width: 54px; height: 54px; font-size: 20px; }
+      .touch-btn.jump-btn { width: 64px; height: 64px; font-size: 13px; }
+      #carousel-bar { bottom: 4px; padding: 3px 6px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="canvas-container"></div>
+
+  <!-- HUD Atas -->
+  <div id="hud">
+    <div class="hud-group">
+      <div class="pill">👦 <span style="color:#fde047">ZAFRAN</span></div>
+      <div class="pill">⭐ SKOR: <span class="val" id="hud-score">0</span></div>
+      <div class="pill">🪙 <span class="val" id="hud-coins">0</span></div>
+      <div class="pill">❤️ <span class="val" id="hud-lives">5</span></div>
+    </div>
+
+    <div class="hud-group">
+      <select id="level-select" title="Pilih Tahap">
+        <option value="0">Tahap 1: Sifir Asas</option>
+        <option value="1">Tahap 2: Tambah 2D+1D</option>
+        <option value="2">Tahap 3: Sifir 6–9</option>
+        <option value="3">Tahap 4: Tolak 2D−1D</option>
+        <option value="4">Tahap 5: Tambah 2D+2D</option>
+        <option value="5">Tahap 6: Sifir 11–12</option>
+        <option value="6">Tahap 7: Tolak 2D−2D</option>
+        <option value="7">Tahap 8: Bahagi Asas</option>
+        <option value="8">Tahap 9: Gabungan</option>
+        <option value="9">Tahap 10: Juara Pintar</option>
+      </select>
+
+      <div id="donut-hud" title="Prestasi Matematik">
+        <svg width="26" height="26" viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="14" fill="none" stroke="#334155" stroke-width="5"></circle>
+          <circle id="hud-donut-arc" cx="18" cy="18" r="14" fill="none" stroke="#22c55e" stroke-width="5"
+            stroke-dasharray="0 88" stroke-linecap="round" transform="rotate(-90 18 18)"></circle>
+        </svg>
+        <span style="font-size:11px;font-weight:800;" id="hud-facts-count">0 Fakta</span>
+      </div>
+
+      <button class="icon-btn" id="btn-reset-cam">🎥 Orbit</button>
+      <button class="icon-btn" id="btn-audio">🔊 Bunyi</button>
+    </div>
+  </div>
+
+  <!-- Carousel Interaktif Bawah -->
+  <div id="carousel-bar">
+    <button class="icon-btn" id="car-prev">◀</button>
+    <div id="carousel-cards">
+      <div class="fact-chip active">Kutip ganjaran!</div>
+    </div>
+    <button class="icon-btn" id="car-next">▶</button>
+  </div>
+
+  <!-- Kawalan Sentuh Telefon -->
+  <div id="touch-controls">
+    <div class="dpad-group">
+      <button class="touch-btn" id="btn-left">◀</button>
+      <button class="touch-btn" id="btn-right">▶</button>
+    </div>
+    <button class="touch-btn jump-btn" id="btn-jump">LOMPAT</button>
+  </div>
+
+  <!-- Skrin Mula Kompak -->
+  <div class="overlay" id="start-overlay">
+    <div class="modal-card">
+      <div>
+        <div class="modal-title">SUPER ZAFRAN 3D</div>
+        <div class="modal-sub">Kutip Ganjaran Matematik, Kumpul Sijil Prestasi & Kuasai 10 Tahap!</div>
+      </div>
+
+      <div class="two-col-grid">
+        <div class="info-box">
+          🕹️ <strong>Kawalan & Kamera 360°:</strong><br/>
+          Guna butang sentuh <strong>◀ ▶ LOMPAT</strong> (atau kekunci A/D + Space). Seret mana-mana bahagian skrin untuk putar sudut pandangan 3D.
+        </div>
+        <div class="info-box">
+          🏆 <strong>10 Tahap & Sijil Prestasi:</strong><br/>
+          Setiap syiling, blok <strong>?</strong> & musuh memaparkan fakta matematik besar di atas kepala Zafran serta menganugerahkan <strong>Sijil Prestasi</strong> di setiap tamat tahap!
+        </div>
+      </div>
+
+      <button class="primary-btn" id="btn-start">▶ MULA MAIN SEKARANG</button>
+    </div>
+  </div>
+
+  <!-- Skrin Sijil Prestasi Tamat Tahap -->
+  <div class="overlay hidden" id="cert-overlay">
+    <div class="cert-card">
+      <div class="cert-header">
+        <h2>🏅 SIJIL PRESTASI MATEMATIK SUPER ZAFRAN 🏅</h2>
+        <div style="font-size:12px;font-weight:700;color:#78350f;" id="cert-level-title">Tahap 1 Selesai!</div>
+      </div>
+
+      <div class="cert-body">
+        <div style="text-align:center;">
+          <svg width="110" height="110" viewBox="0 0 36 36">
+            <circle cx="18" cy="18" r="14" fill="none" stroke="#e2e8f0" stroke-width="4.5"></circle>
+            <circle id="cert-donut-arc" cx="18" cy="18" r="14" fill="none" stroke="#16a34a" stroke-width="4.5"
+              stroke-dasharray="70 88" stroke-linecap="round" transform="rotate(-90 18 18)"></circle>
+            <text x="18" y="19.5" text-anchor="middle" font-size="6.5" font-weight="900" fill="#1e293b" id="cert-pct">100%</text>
+          </svg>
+          <div style="font-size:11px;font-weight:800;color:#15803d;">⭐⭐⭐⭐⭐ CEMERLANG</div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:5px;">
+          <div style="font-size:13px;font-weight:800;">
+            Skor Terkumpul: <span style="color:#b45309;" id="cert-score">0</span> | Fakta Dikuasai: <span style="color:#1d4ed8;" id="cert-count">0</span>
+          </div>
+          <div style="font-size:11px;font-weight:700;color:#475569;">Senarai Fakta Matematik Dipelajari:</div>
+          <div class="facts-badge-wrap" id="cert-facts-list"></div>
+        </div>
+      </div>
+
+      <div class="cert-actions">
+        <button class="primary-btn" id="btn-next-level">TERUS KE TAHAP SETERUSNYA ▶</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function() {
+  // ========================
+  // 1. AUDIO KLASIK MARIO (WEB AUDIO API)
+  // ========================
+  let audioCtx = null;
+  let audioEnabled = true;
+  let bgmTimer = null;
+  let noteStep = 0;
+
+  function initAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function playTone(freq, dur, type = 'square', vol = 0.08, delay = 0) {
+    if (!audioEnabled || !audioCtx || freq <= 0) return;
+    const now = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + dur);
+  }
+
+  function sfxJump() {
+    if (!audioEnabled || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(580, now + 0.16);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.17);
+  }
+
+  function sfxCoin() {
+    playTone(987.77, 0.08, 'square', 0.08, 0);
+    playTone(1318.51, 0.22, 'square', 0.08, 0.08);
+  }
+
+  function sfxPowerup() {
+    const notes = [523, 659, 784, 1046, 1318];
+    notes.forEach((n, i) => playTone(n, 0.07, 'square', 0.07, i * 0.055));
+  }
+
+  function sfxStomp() {
+    playTone(180, 0.1, 'triangle', 0.12, 0);
+    playTone(110, 0.12, 'triangle', 0.12, 0.06);
+  }
+
+  function sfxStageClear() {
+    const melody = [
+      [392, 0.1], [523, 0.1], [659, 0.1], [784, 0.1], [659, 0.1], [784, 0.28],
+      [415, 0.1], [523, 0.1], [622, 0.1], [830, 0.1], [622, 0.1], [830, 0.28],
+      [466, 0.1], [587, 0.1], [698, 0.1], [932, 0.1], [932, 0.1], [932, 0.1], [1046, 0.4]
+    ];
+    let t = 0;
+    melody.forEach(([f, d]) => {
+      playTone(f, d, 'square', 0.08, t);
+      t += d + 0.02;
+    });
+  }
+
+  // Tema Overworld Super Mario Bros Ringkas
+  const marioTheme = [
+    659, 659, 0, 659, 0, 523, 659, 0, 784, 0, 0, 0, 392, 0, 0, 0,
+    523, 0, 0, 392, 0, 0, 330, 0, 0, 440, 0, 494, 0, 466, 440, 0,
+    392, 659, 784, 880, 0, 698, 784, 0, 659, 0, 523, 587, 494, 0, 0, 0
+  ];
+
+  function startBGM() {
+    stopBGM();
+    bgmTimer = setInterval(() => {
+      if (!audioEnabled || !gameRunning) return;
+      const f = marioTheme[noteStep % marioTheme.length];
+      if (f > 0) playTone(f, 0.12, 'square', 0.035, 0);
+      noteStep++;
+    }, 165);
+  }
+
+  function stopBGM() {
+    if (bgmTimer) clearInterval(bgmTimer);
+    bgmTimer = null;
+  }
+
+  // ========================
+  // 2. PENJANA FAKTA MATEMATIK 10 TAHAP
+  // ========================
+  const LEVELS = [
+    { name: "Tahap 1: Sifir Asas (2,3,4,5,10)", gen: () => {
+      const a = [2,3,4,5,10][Math.floor(Math.random()*5)];
+      const b = Math.floor(Math.random()*10)+1;
+      return `${a} × ${b} = ${a*b}`;
+    }},
+    { name: "Tahap 2: Tambah 2 Angka + 1 Angka", gen: () => {
+      const a = Math.floor(Math.random()*79)+11;
+      const b = Math.floor(Math.random()*9)+1;
+      return `${a} + ${b} = ${a+b}`;
+    }},
+    { name: "Tahap 3: Sifir Pertengahan (6,7,8,9)", gen: () => {
+      const a = [6,7,8,9][Math.floor(Math.random()*4)];
+      const b = Math.floor(Math.random()*10)+1;
+      return `${a} × ${b} = ${a*b}`;
+    }},
+    { name: "Tahap 4: Tolak 2 Angka − 1 Angka", gen: () => {
+      const a = Math.floor(Math.random()*80)+15;
+      const b = Math.floor(Math.random()*9)+1;
+      return `${a} − ${b} = ${a-b}`;
+    }},
+    { name: "Tahap 5: Tambah 2 Angka + 2 Angka", gen: () => {
+      const a = Math.floor(Math.random()*45)+12;
+      const b = Math.floor(Math.random()*45)+11;
+      return `${a} + ${b} = ${a+b}`;
+    }},
+    { name: "Tahap 6: Sifir Lanjutan (11 & 12)", gen: () => {
+      const a = [11,12][Math.floor(Math.random()*2)];
+      const b = Math.floor(Math.random()*12)+1;
+      return `${a} × ${b} = ${a*b}`;
+    }},
+    { name: "Tahap 7: Tolak 2 Angka − 2 Angka", gen: () => {
+      const b = Math.floor(Math.random()*35)+11;
+      const a = b + Math.floor(Math.random()*45)+10;
+      return `${a} − ${b} = ${a-b}`;
+    }},
+    { name: "Tahap 8: Bahagi Asas", gen: () => {
+      const d = Math.floor(Math.random()*8)+2;
+      const q = Math.floor(Math.random()*10)+2;
+      return `${d*q} ÷ ${d} = ${q}`;
+    }},
+    { name: "Tahap 9: Gabungan Operasi", gen: () => {
+      const a = Math.floor(Math.random()*6)+2;
+      const b = Math.floor(Math.random()*6)+2;
+      const c = Math.floor(Math.random()*15)+5;
+      return `(${a} × ${b}) + ${c} = ${a*b+c}`;
+    }},
+    { name: "Tahap 10: Cabaran Juara Pintar", gen: () => {
+      const pick = Math.floor(Math.random()*9);
+      return LEVELS[pick].gen();
+    }}
+  ];
+
+  // ========================
+  // 3. ENJIN 3D RINGAN (ANTI-HANG ANDROID)
+  // ========================
+  const container = document.getElementById('canvas-container');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x5c94fc);
+  scene.fog = new THREE.Fog(0x5c94fc, 35, 95);
+
+  const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 140);
+  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  container.appendChild(renderer.domElement);
+
+  // Pencahayaan Ringan & Cerah
+  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3b7a2a, 0.95);
+  scene.add(hemiLight);
+  const dirLight = new THREE.DirectionalLight(0xfff7ed, 0.75);
+  dirLight.position.set(15, 30, 20);
+  scene.add(dirLight);
+
+  // Bahan & Geometri Dikongsi (Menjimatkan Memori GPU Telefon)
+  const matGround = new THREE.MeshLambertMaterial({ color: 0x22c55e });
+  const matDirt = new THREE.MeshLambertMaterial({ color: 0x92400e });
+  const matBrick = new THREE.MeshLambertMaterial({ color: 0xd97706 });
+  const matQBlock = new THREE.MeshLambertMaterial({ color: 0xfacc15 });
+  const matUsedBlock = new THREE.MeshLambertMaterial({ color: 0x78716c });
+  const matPipe = new THREE.MeshLambertMaterial({ color: 0x16a34a });
+  const matCoin = new THREE.MeshLambertMaterial({ color: 0xfde047 });
+  const matEnemy = new THREE.MeshLambertMaterial({ color: 0x7c2d12 });
+
+  const geoBox = new THREE.BoxGeometry(1, 1, 1.6);
+  const geoCoin = new THREE.CylinderGeometry(0.36, 0.36, 0.12, 12);
+  geoCoin.rotateX(Math.PI / 2);
+
+  // Watak Zafran 3D + Papan Sifir Statik di Atas Kepala
+  const zafranGroup = new THREE.Group();
+  const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.85, 0.6), new THREE.MeshLambertMaterial({ color: 0x2563eb }));
+  bodyMesh.position.y = 0.65;
+  zafranGroup.add(bodyMesh);
+
+  const headMesh = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.68, 0.65), new THREE.MeshLambertMaterial({ color: 0xfed7aa }));
+  headMesh.position.y = 1.42;
+  zafranGroup.add(headMesh);
+
+  const capMesh = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.25, 0.78), new THREE.MeshLambertMaterial({ color: 0xdc2626 }));
+  capMesh.position.set(0, 1.82, 0.05);
+  zafranGroup.add(capMesh);
+
+  const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.45, 0.35), new THREE.MeshLambertMaterial({ color: 0x1e3a8a }));
+  leftLeg.position.set(-0.2, 0.22, 0);
+  const rightLeg = leftLeg.clone();
+  rightLeg.position.x = 0.2;
+  zafranGroup.add(leftLeg, rightLeg);
+
+  // Bayang bulatan ringkas di bawah kaki (tanpa shadow map berat)
+  const shadowDisc = new THREE.Mesh(
+    new THREE.CircleGeometry(0.55, 14),
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28 })
+  );
+  shadowDisc.rotation.x = -Math.PI / 2;
+  shadowDisc.position.y = 0.02;
+  zafranGroup.add(shadowDisc);
+
+  // Papan Fakta Matematik Statik (Sprite Billboard Menghadap Kamera)
+  const signCanvas = document.createElement('canvas');
+  signCanvas.width = 512;
+  signCanvas.height = 144;
+  const signCtx = signCanvas.getContext('2d');
+  const signTex = new THREE.CanvasTexture(signCanvas);
+  const signMat = new THREE.SpriteMaterial({ map: signTex, transparent: true });
+  const headSign = new THREE.Sprite(signMat);
+  headSign.scale.set(4.4, 1.25, 1);
+  headSign.position.set(0, 2.95, 0);
+  zafranGroup.add(headSign);
+
+  function updateHeadSign(text) {
+    signCtx.clearRect(0, 0, 512, 144);
+    // Latar papan emas berbingkai biru gelap
+    signCtx.fillStyle = '#0f172a';
+    signCtx.beginPath();
+    signCtx.roundRect(10, 10, 492, 124, 28);
+    signCtx.fill();
+    signCtx.lineWidth = 10;
+    signCtx.strokeStyle = '#facc15';
+    signCtx.stroke();
+
+    signCtx.fillStyle = '#fde047';
+    signCtx.font = '900 46px sans-serif';
+    signCtx.textAlign = 'center';
+    signCtx.textBaseline = 'middle';
+    signCtx.fillText(text, 256, 74);
+    signTex.needsUpdate = true;
+  }
+
+  scene.add(zafranGroup);
+
+  // ========================
+  // 4. PEMBINAAN TAHAP MUDAH & MESRA MURID
+  // ========================
+  let levelGroup = new THREE.Group();
+  scene.add(levelGroup);
+
+  let platforms = [];
+  let qBlocks = [];
+  let coins = [];
+  let enemies = [];
+  let flagX = 68;
+
+  function buildLevel(lvlIdx) {
+    scene.remove(levelGroup);
+    levelGroup = new THREE.Group();
+    scene.add(levelGroup);
+
+    platforms = [];
+    qBlocks = [];
+    coins = [];
+    enemies = [];
+
+    const stageLen = 74 + lvlIdx * 4;
+    flagX = stageLen - 6;
+
+    // Lantai utama lebar & selamat (jurang kecil sahaja)
+    for (let x = -4; x <= stageLen; x++) {
+      if ((x === 22 || x === 46) && lvlIdx > 1) continue; // Jurang kecil 1 blok sahaja
+      const top = new THREE.Mesh(geoBox, matGround);
+      top.position.set(x, -0.5, 0);
+      levelGroup.add(top);
+
+      const sub = new THREE.Mesh(geoBox, matDirt);
+      sub.position.set(x, -1.5, 0);
+      levelGroup.add(sub);
+
+      platforms.push({ x: x - 0.5, y: -1, w: 1, h: 1 });
+    }
+
+    // Awan & Bukit Latar Belakang Ringan
+    const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    for (let cx = 4; cx < stageLen; cx += 14) {
+      const c = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.9, 1), cloudMat);
+      c.position.set(cx, 7.5 + (cx % 3), -6);
+      levelGroup.add(c);
+    }
+
+    // Blok Misteri '?' & Bata
+    const blockSpots = [7, 13, 14, 15, 25, 33, 34, 42, 51, 58, 63];
+    blockSpots.forEach((bx, idx) => {
+      if (bx >= flagX - 4) return;
+      const isQ = idx % 2 === 0 || idx === 3;
+      const mesh = new THREE.Mesh(geoBox, isQ ? matQBlock : matBrick);
+      const by = 3.2;
+      mesh.position.set(bx, by, 0);
+      levelGroup.add(mesh);
+      const obj = { mesh, x: bx - 0.5, y: by - 0.5, w: 1, h: 1, isQ, used: false };
+      platforms.push(obj);
+      if (isQ) qBlocks.push(obj);
+    });
+
+    // Paip Hijau Rendah (Mudah dilompat murid)
+    [18, 38, 54].forEach((px) => {
+      if (px >= flagX - 4) return;
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 1.8, 12), matPipe);
+      pipe.position.set(px, 0.9, 0);
+      levelGroup.add(pipe);
+      platforms.push({ x: px - 0.75, y: 0, w: 1.5, h: 1.8 });
+    });
+
+    // Syiling Emas Banyak & Mudah Dikutip
+    for (let sx = 5; sx < flagX - 3; sx += 3) {
+      const coinMesh = new THREE.Mesh(geoCoin, matCoin);
+      const cy = (sx % 6 === 0) ? 4.6 : 1.1;
+      coinMesh.position.set(sx, cy, 0);
+      levelGroup.add(coinMesh);
+      coins.push({ mesh: coinMesh, x: sx, y: cy, collected: false });
+    }
+
+    // Musuh Perlahan (Mudah dipijak)
+    [16, 30, 44, 60].forEach((ex) => {
+      if (ex >= flagX - 4) return;
+      const em = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.75, 0.8), matEnemy);
+      em.position.set(ex, 0.38, 0);
+      levelGroup.add(em);
+      enemies.push({ mesh: em, x: ex, y: 0.38, vx: -0.025, minX: ex - 3.5, maxX: ex + 3.5, alive: true });
+    });
+
+    // Tiang Bendera Penamat & Istana
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 6.5, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+    pole.position.set(flagX, 3.25, 0);
+    levelGroup.add(pole);
+
+    const flagBanner = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.9, 0.15), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+    flagBanner.position.set(flagX + 0.75, 5.8, 0);
+    levelGroup.add(flagBanner);
+
+    const castle = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.4, 2.5), new THREE.MeshLambertMaterial({ color: 0xb91c1c }));
+    castle.position.set(flagX + 4.5, 1.7, -0.5);
+    levelGroup.add(castle);
+
+    // Tetapkan kedudukan awal Zafran
+    player.x = 0;
+    player.y = 0.5;
+    player.vx = 0;
+    player.vy = 0;
+    player.onGround = false;
+    updateHeadSign(LEVELS[lvlIdx].name.split(':')[1].trim());
+  }
+
+  // ========================
+  // 5. KAWALAN, ORBIT KAMERA & FIZIK
+  // ========================
+  const player = { x: 0, y: 1, vx: 0, vy: 0, w: 0.65, h: 1.7, onGround: false };
+  const keys = { left: false, right: false, jump: false };
+
+  let currentLevel = 0;
+  let score = 0;
+  let coinCount = 0;
+  let lives = 5;
+  let gameRunning = false;
+  let levelFacts = [];
+  let allFactsTotal = 0;
+
+  // Kamera Orbit Bebas 360°
+  let camAngle = 0;
+  let camPitch = 0.22;
+  let camDist = 11.5;
+  let isDragging = false;
+  let prevTouchX = 0;
+  let prevTouchY = 0;
+
+  renderer.domElement.addEventListener('pointerdown', (e) => {
+    isDragging = true;
+    prevTouchX = e.clientX;
+    prevTouchY = e.clientY;
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!isDragging) return;
+    const dx = e.clientX - prevTouchX;
+    const dy = e.clientY - prevTouchY;
+    prevTouchX = e.clientX;
+    prevTouchY = e.clientY;
+    camAngle -= dx * 0.008;
+    camPitch = Math.max(0.05, Math.min(0.85, camPitch + dy * 0.006));
+  });
+
+  window.addEventListener('pointerup', () => { isDragging = false; });
+
+  document.getElementById('btn-reset-cam').addEventListener('click', () => {
+    camAngle = 0;
+    camPitch = 0.22;
+  });
+
+  // Butang Sentuh & Papan Kekunci
+  function bindHoldBtn(id, keyName, onPress) {
+    const el = document.getElementById(id);
+    const start = (e) => {
+      e.preventDefault();
+      keys[keyName] = true;
+      el.classList.add('pressed');
+      if (onPress) onPress();
+    };
+    const end = (e) => {
+      e.preventDefault();
+      keys[keyName] = false;
+      el.classList.remove('pressed');
+    };
+    el.addEventListener('touchstart', start, { passive: false });
+    el.addEventListener('touchend', end, { passive: false });
+    el.addEventListener('mousedown', start);
+    el.addEventListener('mouseup', end);
+    el.addEventListener('mouseleave', end);
+  }
+
+  bindHoldBtn('btn-left', 'left');
+  bindHoldBtn('btn-right', 'right');
+  bindHoldBtn('btn-jump', 'jump', () => {
+    if (gameRunning && player.onGround) {
+      player.vy = 0.34;
+      player.onGround = false;
+      sfxJump();
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+      if (gameRunning && player.onGround) {
+        player.vy = 0.34;
+        player.onGround = false;
+        sfxJump();
+      }
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+  });
+
+  // ========================
+  // 6. GANJARAN FAKTA MATEMATIK & CAROUSEL
+  // ========================
+  function rewardMathFact(pts = 100) {
+    const fact = LEVELS[currentLevel].gen();
+    score += pts;
+    allFactsTotal++;
+    if (!levelFacts.includes(fact)) {
+      levelFacts.push(fact);
+    }
+    updateHeadSign(fact);
+    renderCarousel(fact);
+    updateHUD();
+  }
+
+  function renderCarousel(activeFact) {
+    const wrap = document.getElementById('carousel-cards');
+    wrap.innerHTML = '';
+    const list = levelFacts.length ? levelFacts : ['Kutip syiling!'];
+    list.forEach((f) => {
+      const chip = document.createElement('div');
+      chip.className = 'fact-chip' + (f === activeFact ? ' active' : '');
+      chip.textContent = f;
+      chip.onclick = () => {
+        updateHeadSign(f);
+        renderCarousel(f);
+      };
+      wrap.appendChild(chip);
+    });
+    wrap.scrollLeft = wrap.scrollWidth;
+  }
+
+  document.getElementById('car-prev').onclick = () => {
+    document.getElementById('carousel-cards').scrollBy({ left: -120, behavior: 'smooth' });
+  };
+  document.getElementById('car-next').onclick = () => {
+    document.getElementById('carousel-cards').scrollBy({ left: 120, behavior: 'smooth' });
+  };
+
+  function updateHUD() {
+    document.getElementById('hud-score').textContent = score;
+    document.getElementById('hud-coins').textContent = coinCount;
+    document.getElementById('hud-lives').textContent = lives;
+    document.getElementById('hud-facts-count').textContent = `${levelFacts.length} Fakta`;
+
+    const pct = Math.min(1, levelFacts.length / 10);
+    document.getElementById('hud-donut-arc').setAttribute('stroke-dasharray', `${pct * 88} 88`);
+  }
+
+  // ========================
+  // 7. TAMAT TAHAP & SIJIL PRESTASI
+  // ========================
+  function completeStage() {
+    gameRunning = false;
+    stopBGM();
+    sfxStageClear();
+
+    document.getElementById('cert-level-title').textContent = `${LEVELS[currentLevel].name} — BERJAYA DITAMATKAN!`;
+    document.getElementById('cert-score').textContent = score;
+    document.getElementById('cert-count').textContent = levelFacts.length;
+
+    const pctNum = Math.min(100, Math.max(85, levelFacts.length * 10));
+    document.getElementById('cert-pct').textContent = `${pctNum}%`;
+    document.getElementById('cert-donut-arc').setAttribute('stroke-dasharray', `${(pctNum / 100) * 88} 88`);
+
+    const listEl = document.getElementById('cert-facts-list');
+    listEl.innerHTML = '';
+    (levelFacts.length ? levelFacts : [LEVELS[currentLevel].gen()]).forEach((f) => {
+      const b = document.createElement('span');
+      b.className = 'cert-badge';
+      b.textContent = f;
+      listEl.appendChild(b);
+    });
+
+    const nextBtn = document.getElementById('btn-next-level');
+    nextBtn.textContent = currentLevel < 9 ? `TERUS KE TAHAP ${currentLevel + 2} ▶` : '🏆 MAIN SEMULA DARI TAHAP 1';
+    document.getElementById('cert-overlay').classList.remove('hidden');
+  }
+
+  function startLevel(idx) {
+    currentLevel = idx;
+    document.getElementById('level-select').value = String(idx);
+    levelFacts = [];
+    buildLevel(idx);
+    renderCarousel('');
+    updateHUD();
+    gameRunning = true;
+    startBGM();
+  }
+
+  document.getElementById('btn-start').onclick = () => {
+    initAudio();
+    document.getElementById('start-overlay').classList.add('hidden');
+    startLevel(0);
+  };
+
+  document.getElementById('btn-next-level').onclick = () => {
+    document.getElementById('cert-overlay').classList.add('hidden');
+    const next = currentLevel < 9 ? currentLevel + 1 : 0;
+    startLevel(next);
+  };
+
+  document.getElementById('level-select').onchange = (e) => {
+    initAudio();
+    startLevel(Number(e.target.value));
+  };
+
+  document.getElementById('btn-audio').onclick = (e) => {
+    audioEnabled = !audioEnabled;
+    e.target.textContent = audioEnabled ? '🔊 Bunyi' : '🔇 Senyap';
+    if (audioEnabled) initAudio();
+  };
+
+  // ========================
+  // 8. GELUNG UTAMA PERMAINAN (60FPS LANCAR)
+  // ========================
+  let walkCycle = 0;
+
+  function updatePhysics() {
+    if (!gameRunning) return;
+
+    // Pergerakan mendatar
+    if (keys.left) {
+      player.vx = -0.14;
+      zafranGroup.rotation.y = -Math.PI / 2;
+    } else if (keys.right) {
+      player.vx = 0.14;
+      zafranGroup.rotation.y = Math.PI / 2;
+    } else {
+      player.vx *= 0.78;
+      if (Math.abs(player.vx) < 0.005) player.vx = 0;
+    }
+
+    player.x += player.vx;
+    if (player.x < -3) player.x = -3;
+
+    // Perlanggaran mendatar dengan blok
+    for (const p of platforms) {
+      if (player.x + player.w/2 > p.x && player.x - player.w/2 < p.x + p.w &&
+          player.y + player.h > p.y + 0.08 && player.y < p.y + p.h - 0.08) {
+        if (player.vx > 0) player.x = p.x - player.w/2;
+        else if (player.vx < 0) player.x = p.x + p.w + player.w/2;
+      }
+    }
+
+    // Graviti & Lompatan
+    player.vy -= 0.016;
+    player.y += player.vy;
+    player.onGround = false;
+
+    for (const p of platforms) {
+      if (player.x + player.w/2 > p.x + 0.05 && player.x - player.w/2 < p.x + p.w - 0.05) {
+        // Mendarat di atas blok
+        if (player.vy <= 0 && player.y <= p.y + p.h && player.y - player.vy >= p.y + p.h - 0.25) {
+          player.y = p.y + p.h;
+          player.vy = 0;
+          player.onGround = true;
+        }
+        // Menanduk blok dari bawah
+        else if (player.vy > 0 && player.y + player.h >= p.y && player.y + player.h - player.vy <= p.y + 0.25) {
+          player.y = p.y - player.h;
+          player.vy = -0.05;
+          if (p.isQ && !p.used) {
+            p.used = true;
+            p.mesh.material = matUsedBlock;
+            p.mesh.position.y += 0.15;
+            setTimeout(() => { p.mesh.position.y -= 0.15; }, 120);
+            sfxPowerup();
+            rewardMathFact(150);
+          }
+        }
+      }
+    }
+
+    // Perlindungan selamat jika terjatuh gaung (melantun semula ke atas)
+    if (player.y < -3.5) {
+      player.y = 4.5;
+      player.vy = 0.15;
+      sfxJump();
+    }
+
+    // Kutip Syiling
+    for (const c of coins) {
+      if (c.collected) continue;
+      c.mesh.rotation.y += 0.06;
+      if (Math.abs(player.x - c.x) < 0.85 && Math.abs((player.y + 0.8) - c.y) < 1.0) {
+        c.collected = true;
+        c.mesh.visible = false;
+        coinCount++;
+        sfxCoin();
+        rewardMathFact(50);
+      }
+    }
+
+    // Musuh Goomba Mudah Dipijak
+    for (const en of enemies) {
+      if (!en.alive) continue;
+      en.x += en.vx;
+      if (en.x < en.minX || en.x > en.maxX) en.vx *= -1;
+      en.mesh.position.x = en.x;
+
+      if (Math.abs(player.x - en.x) < 0.75 && Math.abs(player.y - en.y) < 0.85) {
+        if (player.vy < 0 && player.y > en.y + 0.2) {
+          en.alive = false;
+          en.mesh.visible = false;
+          player.vy = 0.24;
+          sfxStomp();
+          rewardMathFact(120);
+        } else {
+          // Tolak lembut tanpa mematikan murid
+          player.vy = 0.22;
+          player.x -= 1.2;
+          sfxStomp();
+        }
+      }
+    }
+
+    // Animasi kaki Zafran
+    if (Math.abs(player.vx) > 0.02 && player.onGround) {
+      walkCycle += 0.28;
+      leftLeg.rotation.x = Math.sin(walkCycle) * 0.6;
+      rightLeg.rotation.x = -Math.sin(walkCycle) * 0.6;
+    } else {
+      leftLeg.rotation.x = 0;
+      rightLeg.rotation.x = 0;
+    }
+
+    zafranGroup.position.set(player.x, player.y, 0);
+
+    // Capai Tiang Bendera Penamat
+    if (player.x >= flagX - 0.5) {
+      completeStage();
+    }
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+    updatePhysics();
+
+    // Kamera Orbit lancar mengikut Zafran
+    const targetX = player.x + 2.2;
+    const targetY = Math.max(2.0, player.y + 1.6);
+    const camX = targetX + Math.sin(camAngle) * camDist * Math.cos(camPitch);
+    const camZ = Math.cos(camAngle) * camDist * Math.cos(camPitch);
+    const camY = targetY + Math.sin(camPitch) * camDist;
+
+    camera.position.lerp(new THREE.Vector3(camX, camY, camZ), 0.14);
+    camera.lookAt(targetX, targetY, 0);
+
+    renderer.render(scene, camera);
+  }
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  buildLevel(0);
+  animate();
+})();
+</script>
+</body>
+</html>
