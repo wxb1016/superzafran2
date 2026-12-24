@@ -1,0 +1,72 @@
+name: Bina APK Super Zafran 3D (All-in-One)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Muat turun kod repositori
+        uses: actions/checkout@v4
+
+      - name: 2. Pasang Node.js & Java 17
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: 3. Sediakan Mod Offline & Konfigurasi Projek Automatik
+        run: |
+          # Muat turun Three.js supaya game boleh dimainkan tanpa internet
+          curl -sL https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js -o www/three.min.js
+          sed -i 's|https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js|three.min.js|g' www/index.html
+
+          # Jana package.json automatik
+          cat << 'EOF' > package.json
+          {
+            "name": "super-zafran-3d",
+            "version": "1.0.0",
+            "dependencies": {
+              "@capacitor/android": "^6.0.0",
+              "@capacitor/core": "^6.0.0"
+            },
+            "devDependencies": {
+              "@capacitor/cli": "^6.0.0"
+            }
+          }
+          EOF
+
+          # Jana capacitor.config.json automatik
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "com.superzafran.matematik",
+            "appName": "Super Zafran 3D",
+            "webDir": "www"
+          }
+          EOF
+
+      - name: 4. Bina Projek Android & Kunci Skrin Melintang
+        run: |
+          npm install
+          npx cap add android
+          npx cap sync android
+          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="sensorLandscape"/g' android/app/src/main/AndroidManifest.xml
+
+      - name: 5. Kompil Fail APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: 6. Muat Naik APK Siap
+        uses: actions/upload-artifact@v4
+        with:
+          name: Super-Zafran-3D-Offline-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
